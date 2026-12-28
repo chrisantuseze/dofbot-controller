@@ -15,16 +15,19 @@ Run **h4 first, then h2**. Skip h3 and h1.
 Layouts: `verify2act/hard_layouts/<H1|H2|H3|H4>/<id>.png` (a to-scale sheet) and `layouts.json`. L1-L10 are for the evaluation,
 L11-L12 are spares. If a layout cannot be reached by the arm, replace it with the next spare **for every method** and note it.
 
-## Get the files on the Jetson
+## Before the first scene (bare table, no white sheet)
 
-The Jetson may have changes that were never pushed. These commands only add new files and touch nothing else:
+1. Everything is on `main`: `cd ~/echris/dofbot-controller && git pull`.
+2. After every camera start, fix the exposure. The colour ranges hold at 50; at other values blocks go missing:
 
-```bash
-cd ~/echris/dofbot-controller
-git status                       # look first; back up or commit the local changes
-git fetch origin
-git checkout origin/hard-tasks -- verify2act/hard_session.py verify2act/hard_layouts verify2act/HARD_TASKS.md
-```
+   ```bash
+   rosservice call /camera/set_color_auto_exposure "data: false"
+   rosservice call /camera/set_color_exposure "data: 50"
+   ```
+3. The layouts give positions in cm from the far and left edge of a US-Letter rectangle (21.6 cm wide, 27.9 cm deep). Lay a Letter
+   sheet where its far corners appear at pixels (88, 71) and (501, 38) of the home-pose camera image, mark the two far corners and the
+   left edge with tape, and take the sheet away (same marks as the Unveiler evaluation).
+4. The plan server takes the camera pose from the arm's home pose, so the arm must be home when a plan is requested.
 
 ## 1. Check the skills first (no planner)
 
