@@ -10,7 +10,7 @@ scenes are not: a block is in the way, so the obvious plan that solves the origi
 | h3 | Stack the blue block on top of the yellow block | red or green already sits on yellow |
 | h4 | Put the blue block and the yellow block into the bin | yellow sits on blue, so yellow must go first |
 
-Suggested order: **h4 first, h2 second**, h3 if time allows, skip h1.
+Run **h4 first, then h2**. Skip h3 and h1.
 
 Layouts: `verify2act/hard_layouts/<H1|H2|H3|H4>/<id>.png` (a to-scale sheet) and `layouts.json`. L1-L10 are for the evaluation,
 L11-L12 are spares. If a layout cannot be reached by the arm, replace it with the next spare **for every method** and note it.
@@ -40,10 +40,13 @@ python3 verify2act/skill_test.py --top blue --base yellow --trials 5
 python3 verify2act/skill_test.py --top blue --base yellow --trials 3
 # d. H4 (yellow on blue): the wrong order starts by picking blue from under yellow. Try 2-3 times and watch closely.
 rostopic pub -1 /subtask_cmd std_msgs/String '{data: "{\"action\": \"pick_place\", \"color\": \"blue\", \"held\": \"blue\", \"target\": \"left_bin\"}"}'
+# e. H2 (set up H2-L1): the direct plan, green to the right of yellow with a block already there. Try 3 times on different layouts.
+python3 verify2act/skill_test.py --top green --base yellow --relation right_of --trials 3
 ```
 
 h4 and h3 need (a) to work in at least 4 of 5. h3 also needs (b), and the direct plan in (c) must fail. For h4, (d) must fail: if the
-arm gets blue out and yellow can still be binned, the order does not matter on the real arm. h2 needs no unstacking.
+arm gets blue out and yellow can still be binned, the order does not matter on the real arm. h2 needs no
+unstacking, but the direct plan in (e) must usually fail.
 
 ## 2. Start the plan server on the lab PC (regan)
 
