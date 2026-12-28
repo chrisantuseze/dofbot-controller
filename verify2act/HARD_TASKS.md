@@ -67,7 +67,8 @@ python3 verify2act/hard_session.py --method ours --task h4 --layouts 1 --dry_run
 python3 verify2act/hard_session.py --method ours --task h4 --layouts 1-5
 ```
 
-For each layout it prints the block positions, waits for Enter, runs one episode and asks for the outcome (y/n and a note).
+For each layout it prints the block positions, waits for Enter, runs one episode and asks whether the goal was
+reached (on n also which steps failed, and a note).
 `--method` must match the server: if not, or if the server has the wrong prompt or settings, it stops before moving a block.
 Server errors do not count; run that layout again. Layouts already done are skipped, so it is safe to stop and restart.
 Answer **y** only if the goal holds at the end and the other blocks were not knocked over.

@@ -18,6 +18,7 @@ Results: verify2act/results/hard_<layout>_<method>_<time>/
 import argparse
 import glob
 import json
+import shutil
 import os
 import subprocess
 import sys
@@ -90,6 +91,14 @@ def run_one(method, task, layout, name, results_root, jetson_ip, dry_run):
     v2a_session.main()
 
 
+def collect_episode(results_root, name):
+    """Newer v2a_session.py versions write to <results_root>/<wm_mode>/<name>/: copy the episode record next to the plan replies."""
+    d = os.path.join(results_root, name)
+    if not os.path.exists(os.path.join(d, "episodes.jsonl")):
+        for f in glob.glob(os.path.join(results_root, "*", name, "episodes.jsonl")):
+            shutil.copy(f, d)
+
+
 def episode_status(d):
     """(state, episode record): done | infra | none"""
     try:
@@ -148,6 +157,7 @@ def main():
         cmd = [sys.executable, os.path.abspath(__file__), "--method", a.method, "--task", a.task, "--jetson_ip", a.jetson_ip,
                "--results_root", a.results_root, "--child", lid, name] + (["--dry_run"] if a.dry_run else [])
         code = subprocess.call(cmd, cwd=str(_ROOT))
+        collect_episode(a.results_root, name)
         state, rec = episode_status(os.path.join(a.results_root, name))
         if a.dry_run:
             replies = sorted(glob.glob(os.path.join(a.results_root, name, "plan_reply_*.json")))
