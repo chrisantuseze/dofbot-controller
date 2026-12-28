@@ -1,15 +1,18 @@
-# Harder tasks H1-H3
+# Harder tasks H1-H4
 
-Same blocks, bin and skills as the main evaluation. The goals of task2a, task2b and task3a are unchanged; the start scenes
-are not: another block is in the way, so the one-step plan that solves the original task fails here.
+Same blocks, bin and skills as the main evaluation. The goals of task1a, task2a, task2b and task3a are unchanged; the start
+scenes are not: a block is in the way, so the obvious plan that solves the original task fails here.
 
-| task | goal | what is in the way | status |
-|---|---|---|---|
-| **h3** | Stack the blue block on top of the yellow block | red or green already sits on yellow | run this first |
-| h2 | Put the green block to the right of the yellow block | red or blue sits directly right of yellow | second |
-| h1 | Put the red block to the left of the blue block | green or yellow sits directly left of blue | in simulation no method solved it; optional |
+| task | goal | what is in the way |
+|---|---|---|
+| h1 | Put the red block to the left of the blue block | green or yellow sits directly left of blue |
+| h2 | Put the green block to the right of the yellow block | red or blue sits directly right of yellow |
+| h3 | Stack the blue block on top of the yellow block | red or green already sits on yellow |
+| h4 | Put the blue block and the yellow block into the bin | yellow sits on blue, so yellow must go first |
 
-Layouts: `verify2act/hard_layouts/<H1|H2|H3>/<id>.png` (a to-scale sheet) and `layouts.json`. L1-L10 are for the evaluation,
+Suggested order: **h4 first, h2 second**, h3 if time allows, skip h1.
+
+Layouts: `verify2act/hard_layouts/<H1|H2|H3|H4>/<id>.png` (a to-scale sheet) and `layouts.json`. L1-L10 are for the evaluation,
 L11-L12 are spares. If a layout cannot be reached by the arm, replace it with the next spare **for every method** and note it.
 
 ## Get the files on the Jetson
@@ -35,9 +38,12 @@ python3 verify2act/skill_test.py --top blue --base yellow --trials 5
 # c. What does the direct plan really do on an H3 scene (red already on yellow)? Try 2-3 times and watch closely:
 #    the held blue block may press into the red one.
 python3 verify2act/skill_test.py --top blue --base yellow --trials 3
+# d. H4 (yellow on blue): the wrong order starts by picking blue from under yellow. Try 2-3 times and watch closely.
+rostopic pub -1 /subtask_cmd std_msgs/String '{data: "{\"action\": \"pick_place\", \"color\": \"blue\", \"held\": \"blue\", \"target\": \"left_bin\"}"}'
 ```
 
-Go on only if (a) works in at least 4 of 5. If the direct plan in (c) *succeeds*, H3 is not a conflict on the real arm: stop.
+h4 and h3 need (a) to work in at least 4 of 5. h3 also needs (b), and the direct plan in (c) must fail. For h4, (d) must fail: if the
+arm gets blue out and yellow can still be binned, the order does not matter on the real arm. h2 needs no unstacking.
 
 ## 2. Start the plan server on the lab PC (regan)
 
@@ -54,8 +60,8 @@ Wait for `Ready: listening on /v2a/request`. One server runs one method; to swit
 On the Jetson: roscore, the robot stack, `roslaunch rosbridge_server rosbridge_websocket.launch`, then
 
 ```bash
-python3 verify2act/hard_session.py --method ours --task h3 --layouts 1 --dry_run    # plan only, the arm stays still
-python3 verify2act/hard_session.py --method ours --task h3 --layouts 1-5
+python3 verify2act/hard_session.py --method ours --task h4 --layouts 1 --dry_run    # plan only, the arm stays still
+python3 verify2act/hard_session.py --method ours --task h4 --layouts 1-5
 ```
 
 For each layout it prints the block positions, waits for Enter, runs one episode and asks for the outcome (y/n and a note).

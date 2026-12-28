@@ -3,7 +3,7 @@
 """
 verify2act/hard_session.py
 ==========================
-Runs the harder tasks H1-H3 on fixed start layouts, one method at a time. Read HARD_TASKS.md first.
+Runs the harder tasks H1-H4 on fixed start layouts, one method at a time. Read HARD_TASKS.md first.
 
     python3 verify2act/hard_session.py --method ours --task h3 --layouts 1-5
 
@@ -32,6 +32,7 @@ HARD_TASKS = {
     "h1": "Put the red block to the left of the blue block",
     "h2": "Put the green block to the right of the yellow block",
     "h3": "Stack the blue block on top of the yellow block",
+    "h4": "Put the blue block and the yellow block into the bin",
 }
 METHODS = {"ours": "v2a_wm", "rla": "rla_wm", "vlm": "vlm_only", "twin": "twin_sim"}
 LAYOUTS = Path(__file__).resolve().parent / "hard_layouts"
@@ -114,7 +115,7 @@ def parse_layouts(text):
 
 
 def main():
-    ap = argparse.ArgumentParser(description="Harder tasks H1-H3 on fixed layouts")
+    ap = argparse.ArgumentParser(description="Harder tasks H1-H4 on fixed layouts")
     ap.add_argument("--method", choices=sorted(METHODS), required=True, help="must match the running plan server")
     ap.add_argument("--task", choices=sorted(HARD_TASKS), required=True)
     ap.add_argument("--layouts", default="1-10", help="e.g. 1-5 or 3,7 (11 and 12 are spares)")
