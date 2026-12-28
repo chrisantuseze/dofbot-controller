@@ -97,6 +97,11 @@ def episode_status(d):
         return "none", None
     if rec.get("aborted") or any("server error" in r for r in rec.get("reject_reasons", [])):
         return "infra", rec
+    replies = sorted(glob.glob(os.path.join(d, "plan_reply_*.json")))
+    if replies and rec.get("real_success") is None:
+        reply = json.load(open(replies[-1]))
+        if reply.get("done") and not reply.get("plan"):      # "already done": wrong, these start scenes never meet the goal
+            rec["real_success"] = False
     return ("done" if rec.get("real_success") is not None else "none"), rec
 
 
