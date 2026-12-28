@@ -14,7 +14,7 @@ For every episode it:
   4. appends the result to episodes.jsonl and rewrites summary.md / summary.json
 At the end it prints the analysis of all episodes.
 
-Output folder: verify2act/results/<task>_<timestamp>/
+Output folder: verify2act/results/<variant>/<task>_<timestamp>/   (variant = the plan server's wm_mode, else "stub")
     episodes.jsonl   one line per episode, written immediately (crash-safe)
     ep_NNN/          imagined timelines + real final frame of each episode
     transitions.jsonl real-robot (image_t, action_text, image_t1) transitions for training the WM / critic
@@ -72,6 +72,11 @@ def summarize(episodes: List[dict]) -> dict:
         "total_temporal_rejections": sum(e["temporal_rejections"] for e in episodes),
         "total_goal_rejections": sum(e["goal_rejections"] for e in episodes),
         "mean_episode_time_s": avg("elapsed_s"),
+        "total_unverified_executions": sum(e.get("unverified_executions", 0) for e in episodes),
+        "total_skill_failures": sum(e.get("skill_failures", 0) for e in episodes),
+        "aborted_episodes": sum(bool(e.get("aborted")) for e in episodes),
+        # horizons the operator marked as failed (details per episode in episodes.jsonl: operator_feedback)
+        "failed_horizons": sum(len(f["failed_horizons"]) for e in episodes for f in e.get("operator_feedback", [])),
         "per_task": per_task,
     }
 
@@ -80,6 +85,7 @@ def write_summary(out_dir: Path, episodes: List[dict], meta: dict):
     s = summarize(episodes)
     (out_dir / "summary.json").write_text(json.dumps({"meta": meta, "summary": s}, indent=2))
     lines = [f"# Verify2Act session {meta['session']}", "",
+             f"- variant (wm_mode): `{meta.get('wm_mode', 'stub')}`", "",
              f"- backend: `{meta['backend']}`  exec_mode: {meta['exec_mode']}  max_replans: {meta['max_replans']}  theta_c/theta_p: {meta['theta_c']}/{meta['theta_p']}  dry_run: {meta['dry_run']}", "",
              "| metric | value |", "|---|---|"]
     lines += [f"| {k} | {v} |" for k, v in s.items() if k != "per_task"]
@@ -122,20 +128,24 @@ def main():
 
     task, goal = (args.task, TASK_PRESETS[args.task.lower()]) if args.task.lower() in TASK_PRESETS else ("custom", args.task)
     name = args.session_name or f"{task}_{datetime.now().strftime('%Y%m%d_%H%M%S')}"
-    out_dir = Path(args.results_root) / name
-    out_dir.mkdir(parents=True, exist_ok=True)
     meta = {"session": name, "task": task, "goal": goal, "episodes_planned": args.episodes, "backend": args.jetson_ip or ("local" if args.local else "synthetic"),
             "dry_run": args.dry_run, **loop_kwargs(args),
             "started": datetime.now().isoformat(timespec="seconds")}
-    if args.plan_server:
-        # the lab-PC server decides these; the Jetson's --theta_*/--max_* flags are ignored
-        from verify2act.remote.planner_client import SERVER_SETTINGS
-        meta.update(SERVER_SETTINGS, backend=f"{meta['backend']}+plan_server")
-
+    # the variant (and so the session folder) is only known once the plan server has answered; ep_NNN is set per episode
     pipe = Verify2ActPipeline(
         **loop_kwargs(args), dry_run=args.dry_run, jetson_ip=args.jetson_ip, bridge_port=args.bridge_port,
-        local=args.local, output_dir=str(out_dir),
+        local=args.local, output_dir=args.results_root,
     )
+    if args.plan_server:
+        # the lab-PC server decides these (wm_mode = the verification variant); the Jetson's --theta_*/--max_* flags are
+        # ignored, and unverified plans are always executed, as in sim
+        meta.update(pipe.planner_client.settings, backend=f"{meta['backend']}+plan_server", execute_unverified=True,
+                    success_check="operator y/n after each executed plan (the sim's env.is_done()); on n, failed horizons + note")
+    variant = meta.get("wm_mode", "stub")
+    print(f"Variant: {variant}")
+    out_dir = Path(args.results_root) / variant / name
+    out_dir.mkdir(parents=True, exist_ok=True)
+    pipe.output_dir = out_dir
     pipe.session_name = name   # plan-server log folders: <name>_ep_NNN
 
     episodes: List[dict] = []
@@ -154,7 +164,10 @@ def main():
             ok = pipe.run(goal)
             rec = {"episode": idx, "task": task, **pipe.last_result, "run_ok": bool(ok),
                    "real_success": None, "note": "", "timestamp": time.time()}
-            if rec["executed"] and not args.no_confirm:
+            if rec["human_success"] is not None:   # plan server: the operator already judged each executed plan
+                rec["real_success"] = rec["human_success"]
+                rec["note"] = " | ".join(f"t{f['timestep']}: {f['note']}" for f in rec["operator_feedback"] if f["note"])
+            elif rec["executed"] and not args.no_confirm:
                 rec["real_success"], rec["note"] = _ask_outcome()
             elif not rec["verified"]:
                 rec["real_success"] = False   # critic never accepted a plan: nothing was executed

@@ -22,8 +22,9 @@ logger = logging.getLogger(__name__)
 PLAN_REPLY_TIMEOUT_S = 600.0
 PING_REPLY_TIMEOUT_S = 5.0
 
-# Effective server-side values (verify2act/robot/server.py defaults); the Jetson's --theta_*/--max_* flags are ignored.
-SERVER_SETTINGS = {"theta_c": 0.5, "theta_p": 0.05, "max_replans": 2, "max_requery": 2}
+# Server-side values (verify2act/robot/server.py defaults), used when the server's `ping` does not report its own
+# configuration (older servers). The Jetson's --theta_*/--max_* flags are ignored with --plan_server.
+SERVER_SETTINGS = {"wm_mode": "v2a_wm", "theta_c": 0.5, "theta_p": 0.05, "max_replans": 2, "max_requery": 2}
 
 # Subtask vocabulary shared with the server (research repo: verify2act/robot/prompts.py). One subtask = one world-model
 # horizon = one complete pick-and-place that ends with nothing held: the arm cannot hold a block while the next
@@ -58,6 +59,7 @@ class PlanServerClient:
 
     def __init__(self, ros):
         self.link = ServerLink(ros, timeout=PLAN_REPLY_TIMEOUT_S)
+        self.settings = dict(SERVER_SETTINGS)   # updated from the server's `ping` reply
 
     def wait_for_server(self, attempts: int = 60) -> None:
         try:
@@ -66,13 +68,22 @@ class PlanServerClient:
             raise ConnectionError("Verify2Act plan server did not answer 'ping'. On the lab PC run:\n"
                                   "  python -m verify2act.robot.server --jetson-ip <JETSON_IP>\n"
                                   "and wait for 'Ready: listening on /v2a/request' (~4 min model load).") from None
+        # The server's configuration (wm_mode = verification variant, thresholds), recorded in the session meta.
+        reply = self.link.call("ping", timeout=PING_REPLY_TIMEOUT_S)
+        # everything the server reports (e.g. real2sim), not just the defaults' keys
+        self.settings.update({k: v for k, v in reply.items() if k not in ("id", "ok", "error")})
+        logger.info(f"[Plan server] settings: {self.settings}")
 
     def reset(self, session: str) -> None:
         self.link.call("reset", timeout=PING_REPLY_TIMEOUT_S, session=session)
 
     def plan(self, session: str, frame_bgr: np.ndarray, goal: str, history: List[str],
-             obj_labels: Optional[List[str]] = None, horizon: Optional[int] = None) -> dict:
+             obj_labels: Optional[List[str]] = None, horizon: Optional[int] = None, feedback: str = "") -> dict:
+        """`feedback`: the operator's note on why the previous timestep's plan failed (servers that predate the field
+        ignore it; the failed horizons themselves reach the VLM as "[FAILED] <subtask>" history entries)."""
         payload = {"session": session, "image": encode_image(frame_bgr), "goal": goal, "history": list(history)}
+        if feedback:
+            payload["feedback"] = feedback
         if obj_labels:
             payload["obj_labels"] = list(obj_labels)
         if horizon:

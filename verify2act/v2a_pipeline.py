@@ -74,7 +74,7 @@ def print_banner(text: str):
 class Verify2ActPipeline:
     def __init__(
         self,
-        max_steps: int = 4,               # receding-horizon timesteps (plan -> execute -> re-observe)
+        max_steps: int = 2,               # timesteps (plan -> execute whole plan -> goal check); 2 = one re-plan
         max_replans: int = 2,             # reflect -> re-plan cycles per timestep
         max_requery: int = 2,             # per-horizon world-model re-imaginations / whole-plan re-rolls
         exec_mode: str = "full_plan",     # or "step_by_step"
@@ -143,7 +143,10 @@ class Verify2ActPipeline:
         if plan_server:
             ros = getattr(self.robot_client, "_ros", None)
             if ros is None:
-                raise RuntimeError("--plan_server needs the rosbridge connection: pass --jetson_ip <ip> (127.0.0.1 on the Jetson).")
+                if not jetson_ip:
+                    raise RuntimeError("--plan_server needs the rosbridge connection: pass --jetson_ip <ip> (127.0.0.1 on the Jetson).")
+                raise RuntimeError(f"--plan_server: could not connect to rosbridge at {jetson_ip}:{bridge_port}. Start it on the "
+                                   "Jetson with `roslaunch rosbridge_server rosbridge_websocket.launch`.")
             if wm_server:
                 raise RuntimeError("--plan_server replaces --wm_server; pass only one.")
             if simulate_reprompt or simulate_temporal_inconsistency or simulate_uncertainty:
@@ -187,6 +190,9 @@ class Verify2ActPipeline:
             "temporal_rejections": 0, "goal_rejections": 0, "critic_accepts": 0, "critic_rejects": 0,
             "verified": False, "executed": False, "goal_reached_real": None, "plan": [],
             "executed_actions": [], "reject_reasons": [], "elapsed_s": None,
+            # plan-server path: operator goal check (the sim's env.is_done()), unverified plans run, failed skills
+            "human_success": None, "unverified_executions": 0, "skill_failures": 0, "aborted": False,
+            "operator_feedback": [],
         }
         try:
             return self._run(language_goal)
@@ -264,14 +270,24 @@ class Verify2ActPipeline:
         return bool(res["goal_reached_real"])
 
     def _run_plan_server(self, goal: str) -> bool:
-        """Receding horizon with the plan server: observe -> `plan` (propose + imagine + critics + reflect, remote)
-        -> execute -> re-observe, until the server reports `done` or the step budget is spent."""
+        """Mirrors the sim's run_episode (research repo: verify2act/pipeline/inference.py).
+
+        One timestep = one `plan` call (propose + imagine + critics + reflect/replan, all on the server) + executing that
+        whole plan (its first subtask only in step_by_step). As in sim:
+          * a plan that is still unverified when the replan budget runs out is executed anyway;
+          * a failed skill is recorded as "[FAILED] <subtask>" in the history; the rest of that plan is skipped;
+          * the goal check comes after the plan, never per subtask. The sim asks env.is_done(); here the operator
+            answers y/n. On "n" the operator names the horizons that failed (they become "[FAILED]" history entries)
+            and may add a note (sent to the server as `feedback`); the next timestep re-plans with that. On the last
+            timestep "n" just ends the episode (the answers are still recorded).
+          * The VLM's "done" never ends an episode: the system under test is not its own judge.
+        """
         from verify2act.remote.planner_client import subtask_from_text
         res = self.last_result
         print_banner(f"VERIFY2ACT (plan server): GOAL = '{goal}'")
         s_init = self.observe()
         cv2.imwrite(str(self.output_dir / "s_init.jpg"), s_init)
-        obs, history = s_init, []
+        obs, history, feedback = s_init, [], ""
         session = f"{self.session_name}_{self.episode_id}"
         self.planner_client.reset(session)
 
@@ -279,13 +295,18 @@ class Verify2ActPipeline:
             res["steps"] = t + 1
             print_banner(f"TIMESTEP {t + 1} / {self.max_steps}")
             try:
-                r = self.planner_client.plan(session, obs, goal, history)
-            except (RuntimeError, TimeoutError) as e:
+                r = self.planner_client.plan(session, obs, goal, history, feedback=feedback)
+            except (RuntimeError, TimeoutError) as e:   # infrastructure (server / Gemini), not a method failure
                 logger.error(f"[Plan server] {e}")
                 res["reject_reasons"].append(f"t{t + 1}: server error: {e}")
+                res["aborted"] = True
                 return False
+            feedback = ""
             print(f"[Plan server] planning_call {r.get('planning_call')} took {r.get('elapsed_s')} s "
-                  f"(logs on the lab PC: verify2act/output/real/{session}/)")
+                  f"(logs on the lab PC: verify2act/output/real/{r.get('wm_mode', '<wm_mode>')}/{session}/)")
+            if r.get("real2sim"):
+                print(f"[Plan server] planned on a real2sim twin re-render (fit rms {r['real2sim']['rms']} px, "
+                      f"{r['real2sim']['fit_s']} s)")
 
             st = r["stats"]
             res["vlm_calls"] += st["vlm_calls"]
@@ -299,30 +320,26 @@ class Verify2ActPipeline:
             for a in r["reflection_analyses"]:
                 print(f"  [reflect] {a}")
 
-            if r["done"]:
-                print("[Plan server] Goal judged complete (VLM 'done', confirmed by the goal head).")
-                res["goal_reached_real"] = True
-                return True
-            if r["invalid_steps"] or not r["plan"]:
-                logger.error(f"[Plan server] Unusable plan {r['plan']} (outside the vocabulary: {r['invalid_steps']}); not executing.")
-                res["reject_reasons"].append(f"t{t + 1}: unusable plan {r['plan']}")
-                return False
+            if r["done"]:   # sim: a "done" action ends the timestep; only env.is_done() ends the episode
+                print(f"[Plan server] VLM answered 'done' (goal head {'agreed' if r['accepted'] else 'disagreed'}, "
+                      f"score={r['score']}), but the goal has not been confirmed reached. Nothing executed.")
+                res["reject_reasons"].append(f"t{t + 1}: VLM 'done' before the goal was reached")
+                continue
+            try:
+                if r["invalid_steps"] or not r["plan"]:
+                    raise ValueError(f"unusable plan {r['plan']} (outside the vocabulary: {r['invalid_steps']})")
+                plan = [subtask_from_text(s) for s in r["plan"]]
+            except ValueError as e:   # sim: an empty plan skips execution this timestep
+                logger.error(f"[Plan server] {e}; nothing executed this timestep.")
+                res["reject_reasons"].append(f"t{t + 1}: {e}")
+                continue
             if r["accepted"]:
                 res["critic_accepts"] += 1
                 res["verified"] = True
             else:
+                res["unverified_executions"] += 1
                 res["reject_reasons"].append(f"t{t + 1}: not verified after {r['replan_attempts']} replans "
-                                             f"(failed_step={r.get('failed_step')})")
-                if not self.execute_unverified:
-                    logger.error("[Verify2Act] Replan budget exhausted without a verified plan; not executing.")
-                    return False
-
-            try:
-                plan = [subtask_from_text(s) for s in r["plan"]]
-            except ValueError as e:
-                logger.error(f"[Plan server] {e}; not executing.")
-                res["reject_reasons"].append(f"t{t + 1}: {e}")
-                return False
+                                             f"(failed_step={r.get('failed_step')}); executed anyway, as in sim")
             res["plan"] = list(r["plan"])
             self._print_plan(plan, r["replan_attempts"])
             if self.dry_run:
@@ -330,13 +347,60 @@ class Verify2ActPipeline:
                 return bool(r["accepted"])
 
             actions = plan[:1] if self.exec_mode == "step_by_step" else plan
-            if not self._execute(actions, history, goal_step=t + 1):
-                res["goal_reached_real"] = False
-                return False
+            n_before = len(history)
+            if not self._execute(actions, history, goal_step=t + 1, verified=bool(r["accepted"])):
+                res["skill_failures"] += 1
+                print(f"[Verify2Act] Skill failed: '{history[-1]}'; the rest of the plan was skipped.")
+            res["executed"] = True
             obs = self.observe()
             cv2.imwrite(str(self.output_dir / f"real_after_step{t + 1}.jpg"), obs)
 
-        return False   # step budget spent without `done`; the human y/n label decides real success
+            # ── goal check after the whole plan (the sim's env.is_done()) ──
+            last = t + 1 == self.max_steps
+            reached, failed, note = self._ask_goal_reached(actions, history[n_before:], last)
+            res["human_success"] = reached
+            res["operator_feedback"].append({"timestep": t + 1, "reached": reached, "plan": [a.action_text for a in actions],
+                                             "failed_horizons": failed, "note": note})
+            if reached:
+                return True
+            # operator-judged failures: the robot reported success, but the horizon did not do its job
+            for h in failed:
+                text = actions[h - 1].action_text
+                if text in history[n_before:]:
+                    history[history.index(text, n_before)] = f"[FAILED] {text}"
+            feedback = note
+            if not last:
+                print("[Verify2Act] Re-planning with the operator's feedback.")
+        return False
+
+    @staticmethod
+    def _ask_goal_reached(actions: List[Subtask], done_now: List[str], last: bool):
+        """The operator stands in for the sim's env.is_done(), once per executed plan. Returns
+        (reached, failed horizon numbers (1-based), note)."""
+        while True:
+            a = input("\n>>> Goal reached in the real scene? [y/n] > ").strip().lower()
+            if a in ("y", "n"):
+                break
+        if a == "y":
+            return True, [], ""
+        print("Horizons of this plan:")
+        for i, st in enumerate(actions, 1):
+            state = ("robot: ok" if st.action_text in done_now else
+                     "robot: SKILL FAILED" if f"[FAILED] {st.action_text}" in done_now else "not executed")
+            print(f"  {i}. {st.action_text}   ({state})")
+        while True:
+            raw = input("Which horizons failed? (numbers, e.g. 1 or 1,3; Enter = none specifically) > ").strip()
+            try:
+                failed = sorted({int(x) for x in raw.replace(",", " ").split()})
+            except ValueError:
+                continue
+            if all(1 <= h <= len(actions) for h in failed):
+                break
+            print(f"  numbers must be 1..{len(actions)}")
+        note = input("What went wrong? (optional, e.g. 'red placed too far left') > ").strip()
+        if last:
+            print("[Verify2Act] Step budget used up: episode ends as a failure.")
+        return False, failed, note
 
     # ── imagination + critic ──────────────────────────────────────────────────
 
@@ -368,8 +432,8 @@ class Verify2ActPipeline:
 
     # ── execution ─────────────────────────────────────────────────────────────
 
-    def _execute(self, actions: List[Subtask], history: List[str], goal_step: int) -> bool:
-        print_banner("EXECUTING VERIFIED PLAN ON PHYSICAL ROBOT")
+    def _execute(self, actions: List[Subtask], history: List[str], goal_step: int, verified: bool = True) -> bool:
+        print_banner("EXECUTING %s PLAN ON PHYSICAL ROBOT" % ("VERIFIED" if verified else "UNVERIFIED (replan budget exhausted)"))
         for i, st in enumerate(actions):
             print(f"\n[Executing {i + 1}/{len(actions)}]: {st.action_text}")
             before = self.observe()
@@ -379,6 +443,7 @@ class Verify2ActPipeline:
             self._log_transition(goal_step, st.action_text, before, after, ok)
             if not ok:
                 logger.error(f"Robot failed executing: {st.action_text}")
+                history.append(f"[FAILED] {st.action_text}")   # sim: the VLM must retry it, not skip it
                 return False
             history.append(st.action_text)
             self.last_result["executed_actions"].append(st.action_text)
@@ -460,7 +525,8 @@ def main():
 
 def add_loop_args(ap):
     """CLI flags shared with v2a_session.py."""
-    ap.add_argument("--max_steps", type=int, default=4, help="receding-horizon timesteps")
+    ap.add_argument("--max_steps", type=int, default=2,
+                    help="timesteps per episode (plan -> execute the whole plan -> goal check); 1 = no re-plan")
     ap.add_argument("--max_replans", type=int, default=2, help="reflect/re-plan budget per timestep")
     ap.add_argument("--max_requery", type=int, default=2)
     ap.add_argument("--exec_mode", choices=["full_plan", "step_by_step"], default="full_plan")
@@ -472,7 +538,8 @@ def add_loop_args(ap):
     ap.add_argument("--wm_server", action="store_true", help="use the remote world-model/critic server (needs --jetson_ip)")
     ap.add_argument("--plan_server", action="store_true",
                     help="plan + verify on the lab-PC Verify2Act server (verify2act/robot/server.py); needs --jetson_ip")
-    ap.add_argument("--execute_unverified", action="store_true", help="run the last plan even if never verified (unsafe)")
+    ap.add_argument("--execute_unverified", action="store_true",
+                    help="stub pipeline: run the last plan even if never verified (the plan-server path always does, as in sim)")
 
 
 def loop_kwargs(args) -> dict:

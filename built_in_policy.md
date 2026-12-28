@@ -34,7 +34,7 @@ roslaunch rosbridge_server rosbridge_websocket.launch
 python3 verify2act/v2a_session.py --task task1a --episodes 10 --jetson_ip 127.0.0.1
 python3 verify2act/v2a_session.py --task task3a --episodes 10 --jetson_ip 127.0.0.1
 python3 verify2act/v2a_session.py --task task1b --episodes 3 --jetson_ip 127.0.0.1 --dry_run   # real camera, arm never moves
-# Results: verify2act/results/<task>_<time>/summary.md  (+ episodes.jsonl and per-episode images)
+# Results: verify2act/results/<variant>/<task>_<time>/summary.md  (+ episodes.jsonl and per-episode images)
 
 # Single episode without a session (quick test):
 python3 verify2act/v2a_pipeline.py --task task1b --jetson_ip 127.0.0.1
@@ -51,3 +51,25 @@ rosparam set /lang_color_grasp/stack_dz 0.05
 python3 verify2act/v2a_session.py --task task3a --episodes 10 --jetson_ip 127.0.0.1 --wm_server
 #   Test the round trip without a GPU box (stub models served over rosbridge):
 python3 verify2act/remote/v2a_server.py --jetson_ip 127.0.0.1
+
+
+
+# Rollout
+
+# 1. start the rosbridge port in jetson
+roslaunch rosbridge_server rosbridge_websocket.launch
+
+# 2. restart the server on the lab PC with 
+python -m verify2act.robot.server --jetson-ip 192.168.0.8
+
+python -m verify2act.robot.server --jetson-ip 192.168.0.8 --wm-mode <mode> ## --wm-mode {v2a_wm, rla_wm, diffusion_wm, vlm_only}.
+
+# 3. execution with only verified plans
+python3 verify2act/v2a_pipeline.py --task task2a --jetson_ip 127.0.0.1 --plan_server 
+
+# 4. To keep testing execution now, bypass the verdict:
+python3 verify2act/v2a_pipeline.py --task task2a --jetson_ip 127.0.0.1 --plan_server --execute_unverified
+
+
+# Full eval
+python3 verify2act/v2a_session.py  --task task1a --episodes 10 --jetson_ip 127.0.0.1 --plan_server --max_steps 1

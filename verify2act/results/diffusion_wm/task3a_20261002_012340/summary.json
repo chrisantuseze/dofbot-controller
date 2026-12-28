@@ -1,0 +1,55 @@
+{
+  "meta": {
+    "session": "task3a_20261002_012340",
+    "task": "task3a",
+    "goal": "Stack the blue block on top of the yellow block",
+    "episodes_planned": 5,
+    "backend": "127.0.0.1+plan_server",
+    "dry_run": false,
+    "max_steps": 1,
+    "max_replans": 2,
+    "max_requery": 3,
+    "exec_mode": "full_plan",
+    "theta_c": 0.5,
+    "theta_p": 0.5,
+    "simulate_reprompt": false,
+    "simulate_temporal_inconsistency": false,
+    "simulate_uncertainty": false,
+    "execute_unverified": true,
+    "wm_server": false,
+    "plan_server": true,
+    "started": "2026-10-02T01:23:40",
+    "wm_mode": "diffusion_wm",
+    "real2sim": true,
+    "success_check": "operator y/n after each executed plan (the sim's env.is_done()); on n, failed horizons + note",
+    "ended": "2026-10-02T01:33:49"
+  },
+  "summary": {
+    "episodes": 5,
+    "real_success_rate": 0.4,
+    "real_success_overall": 0.4,
+    "verified_rate": 1.0,
+    "accepted_without_reflect": 0.0,
+    "critic_precision": 0.4,
+    "false_accepts": 3,
+    "avg_timesteps": 1,
+    "avg_replans": 1,
+    "avg_vlm_calls": 2,
+    "total_requeries": 0,
+    "total_temporal_rejections": 0,
+    "total_goal_rejections": 0,
+    "mean_episode_time_s": 91.69,
+    "total_unverified_executions": 0,
+    "total_skill_failures": 0,
+    "aborted_episodes": 0,
+    "failed_horizons": 3,
+    "per_task": {
+      "task3a": {
+        "episodes": 5,
+        "verified": 5,
+        "real_success": 2,
+        "labeled": 5
+      }
+    }
+  }
+}

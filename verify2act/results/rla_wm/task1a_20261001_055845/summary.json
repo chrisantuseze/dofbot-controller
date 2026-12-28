@@ -1,0 +1,55 @@
+{
+  "meta": {
+    "session": "task1a_20261001_055845",
+    "task": "task1a",
+    "goal": "Put the blue block and the yellow block into the bin",
+    "episodes_planned": 10,
+    "backend": "127.0.0.1+plan_server",
+    "dry_run": false,
+    "max_steps": 1,
+    "max_replans": 2,
+    "max_requery": 3,
+    "exec_mode": "full_plan",
+    "theta_c": 0.5,
+    "theta_p": 0.5,
+    "simulate_reprompt": false,
+    "simulate_temporal_inconsistency": false,
+    "simulate_uncertainty": false,
+    "execute_unverified": true,
+    "wm_server": false,
+    "plan_server": true,
+    "started": "2026-10-01T05:58:45",
+    "wm_mode": "rla_wm",
+    "real2sim": true,
+    "success_check": "operator y/n after each executed plan (the sim's env.is_done()); on n, failed horizons + note",
+    "ended": "2026-10-01T06:37:27"
+  },
+  "summary": {
+    "episodes": 10,
+    "real_success_rate": 1.0,
+    "real_success_overall": 1.0,
+    "verified_rate": 0.5,
+    "accepted_without_reflect": 0.5,
+    "critic_precision": 1.0,
+    "false_accepts": 0,
+    "avg_timesteps": 1,
+    "avg_replans": 1,
+    "avg_vlm_calls": 2,
+    "total_requeries": 0,
+    "total_temporal_rejections": 0,
+    "total_goal_rejections": 24,
+    "mean_episode_time_s": 142.62,
+    "total_unverified_executions": 5,
+    "total_skill_failures": 0,
+    "aborted_episodes": 0,
+    "failed_horizons": 0,
+    "per_task": {
+      "task1a": {
+        "episodes": 10,
+        "verified": 5,
+        "real_success": 10,
+        "labeled": 10
+      }
+    }
+  }
+}

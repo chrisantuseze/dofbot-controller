@@ -59,6 +59,17 @@ COLOR_MAP_ID_TO_NAME = {
 
 COLOR_MAP_NAME_TO_ID = {v: k for k, v in COLOR_MAP_ID_TO_NAME.items()}
 
+# Depth of a block the depth camera cannot see (see _blob_depth)
+CAMERA_K = [477.57421875, 0.0, 319.3820495605469, 0.0, 477.55718994140625, 238.64108276367188, 0.0, 0.0, 1.0]
+CAMERA_FX = CAMERA_K[0]
+BLOCK_HEIGHT_MM = 29.5    # one stacking level
+LEVEL2_MIN_SIZE = 68.0    # sqrt(blob area) * table depth / fx at or above this: the block lies on two others
+LEVEL1_MIN_SIZE = 53.5    # ... on one other; only used when the whole depth image is empty (thin margin: 53.2 / 54.4)
+# Table plane seen from the observation pose (1/z = a*u + b*v + c, z in mm) and the camera's height above it (mm),
+# for when the depth image is empty: a stack about 12 cm from the lens trips the camera's laser protection (LDP),
+# which switches the emitter off and zeroes every depth pixel until the stack is gone.
+HOME_TABLE_PLANE = ((-1.307e-07, 4.178e-06, 3.727e-03), 196.4)
+
 
 class LangColorDetectNode:
     def __init__(self):
@@ -203,8 +214,10 @@ class LangColorDetectNode:
                 valid_depths = patch[patch > 0]
                 if len(valid_depths) > 0:
                     pos.z = float(np.median(valid_depths)) / 1000.0
+                elif self.pub_pos_flag:
+                    pos.z = self._blob_depth(depth_image)
                 else:
-                    pos.z = float(depth_image[iy, ix]) / 1000.0
+                    pos.z = 0.0
 
                 if self.pub_pos_flag:
                     # Save debug frame
@@ -229,11 +242,69 @@ class LangColorDetectNode:
             mask |= cv.inRange(hsv, np.array((0, lo[1], lo[2]), np.uint8), np.array((8, hi[1], hi[2]), np.uint8))
         mask = cv.morphologyEx(mask, cv.MORPH_CLOSE, cv.getStructuringElement(cv.MORPH_RECT, (5, 5)))
         contours, _ = cv.findContours(mask, cv.RETR_EXTERNAL, cv.CHAIN_APPROX_SIMPLE)[-2:]
+        self._blob_contour = max(contours, key=cv.contourArea) if contours else None
         if not contours:
             return 0, 0, 0
-        box = np.int0(cv.boxPoints(cv.minAreaRect(max(contours, key=cv.contourArea))))
+        box = np.int0(cv.boxPoints(cv.minAreaRect(self._blob_contour)))
         (x, y), r = cv.minEnclosingCircle(box)
         return int(x), int(y), int(r)
+
+    def _blob_depth(self, depth_image) -> float:
+        """Depth (m) of the blob when its centre has none. The depth camera returns nothing for the top face of a
+        block that lies on another one (too near for most of the image; only the right side still reads it), so
+        such a block was seen but never locked onto. Its depth follows from the table: measured tops sit at
+        0.85 / 0.70 / 0.55 of the table's depth at the same pixel for a block on the table / on one block / on two
+        (1 - level height / camera height). A block on the table always has a depth unless a taller neighbour
+        shadows it, so a blob without one is taken as one block up, or two when it looks large enough.
+        When the whole depth image is empty (laser protection tripped by a tall stack) the last fitted plane is
+        used, and the blob's size alone says which of the three levels it is on."""
+        if getattr(self, "_blob_contour", None) is None:
+            return 0.0
+        blob = np.zeros(depth_image.shape[:2], np.uint8)
+        cv.drawContours(blob, [self._blob_contour], -1, 255, thickness=cv.FILLED)
+        area = int(np.count_nonzero(blob))
+        # A real reading inside the blob wins (the eroded blob: its rim mixes in the table behind it).
+        inner = cv.erode(blob, cv.getStructuringElement(cv.MORPH_RECT, (11, 11)))
+        valid = depth_image[(inner > 0) & (depth_image > 0)]
+        if len(valid) >= max(30, 0.2 * area):
+            return float(np.median(valid)) / 1000.0
+        plane = self._table_plane(depth_image)
+        blind = plane is None
+        if blind:
+            plane = getattr(self, "_last_plane", HOME_TABLE_PLANE)
+        else:
+            self._last_plane = plane
+        p, cam_height = plane
+        z_table = 1.0 / (p[0] * self.cx + p[1] * self.cy + p[2])
+        size = np.sqrt(area) * z_table / CAMERA_FX   # mm; 45-53 on the table, 54-62 one block up, 76-80 two up
+        level = 2 if size >= LEVEL2_MIN_SIZE else 0 if blind and size < LEVEL1_MIN_SIZE else 1
+        z = z_table * (1.0 - (level + 1) * BLOCK_HEIGHT_MM / cam_height) / 1000.0
+        rospy.logwarn_throttle(2.0, f"[lang_color_detect] No depth {'in the whole image (laser protection?)' if blind else 'on the blob'}; "
+                                    f"taking it as a block lying on {level} other(s) (size {size:.0f}): {z:.3f}m, "
+                                    f"table {z_table / 1000.0:.3f}m")
+        return z
+
+    @staticmethod
+    def _table_plane(depth_image):
+        """((a, b, c), camera height in mm) of the table, fitted to the depth image: on a plane 1/z is linear in
+        the pixel, 1/z = a*u + b*v + c. Blocks are trimmed as outliers. None when under half the valid pixels fit."""
+        v, u = np.mgrid[0:depth_image.shape[0]:8, 0:depth_image.shape[1]:8]
+        d = depth_image[::8, ::8]
+        ok = d > 0
+        if np.count_nonzero(ok) < 500:
+            return None
+        A = np.c_[u[ok], v[ok], np.ones(np.count_nonzero(ok))]
+        d = d[ok].astype(np.float64)
+        keep = np.ones(len(d), bool)
+        for tol in (30.0, 15.0, 8.0, 5.0, 5.0):
+            p = np.linalg.lstsq(A[keep], 1.0 / d[keep], rcond=None)[0]
+            inv = A @ p
+            keep = (inv > 0) & (np.abs(1.0 / np.where(inv > 0, inv, 1.0) - d) < tol)
+            if np.count_nonzero(keep) < 0.5 * len(d):
+                return None
+        K = CAMERA_K
+        normal = np.array([p[0] * K[0], p[1] * K[4], p[0] * K[2] + p[1] * K[5] + p[2]])
+        return p, 1.0 / np.linalg.norm(normal)
 
     def _save_debug_image(self, rgb_image: np.ndarray, pos: Position):
         try:

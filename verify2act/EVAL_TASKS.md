@@ -7,7 +7,7 @@ Tasks planned for evaluation on the DOFBOT Pro. Every task is a preset in `TASK_
 python3 verify2act/v2a_session.py --task <task> --episodes 10 --jetson_ip 127.0.0.1
 ```
 
-Results go to `verify2act/results/<task>_<timestamp>/` (`episodes.jsonl`, `summary.md`, `transitions.jsonl`).
+Results go to `verify2act/results/<variant>/<task>_<timestamp>/` (`episodes.jsonl`, `summary.md`, `transitions.jsonl`).
 
 ## Task families
 
@@ -33,7 +33,7 @@ planned and verified. Stacking and rearrangement are therefore single subtasks, 
 | task2b | Put the green block to the right of the yellow block | 2 | 1 | 09-24: 4/4 |
 | task3a | Stack the blue block on top of the yellow block | 3 | 1 | **deferred** — placement alignment issues in deployment |
 
-Counts are real successes / labeled episodes, from `verify2act/results/<task>_<timestamp>/episodes.jsonl`.
+Counts are real successes / labeled episodes, from `verify2act/results/<variant>/<task>_<timestamp>/episodes.jsonl`.
 All runs so far use the **stub** world model and critic; the evaluation proper uses the real ones.
 
 Tasks 1a–1d exercise the same skill and differ only in language (explicit colours, colour groups,
