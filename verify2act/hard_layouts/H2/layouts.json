@@ -1,0 +1,663 @@
+[
+ {
+  "id": "H2-L1",
+  "role": "EVAL",
+  "goal": "Put the green block to the right of the yellow block",
+  "task": "H2",
+  "blocker": "red",
+  "state": {
+   "red": {
+    "present": true,
+    "pos": [
+     0.05765,
+     -0.00755,
+     0.01533
+    ],
+    "yaw": -2.262
+   },
+   "green": {
+    "present": true,
+    "pos": [
+     -0.00936,
+     -0.0388,
+     0.01533
+    ],
+    "yaw": -12.178
+   },
+   "blue": {
+    "present": true,
+    "pos": [
+     0.06359,
+     -0.0622,
+     0.01533
+    ],
+    "yaw": 143.048
+   },
+   "yellow": {
+    "present": true,
+    "pos": [
+     0.0591,
+     0.05286,
+     0.01533
+    ],
+    "yaw": -175.932
+   }
+  },
+  "clearing_example": [
+   "pick and place red block into the bin",
+   "pick and place blue block into the bin",
+   "pick and place green block to the right of yellow block"
+  ],
+  "placement": [
+   "red     far edge  8.2 cm   left edge 11.6 cm   rotated  -2.3\u00b0 (far end to the right)   tag end toward robot",
+   "green   far edge 14.9 cm   left edge 14.7 cm   rotated -12.2\u00b0 (far end to the right)   tag end toward robot",
+   "blue    far edge  7.6 cm   left edge 17.0 cm   rotated -37.0\u00b0 (far end to the right)   tag end away from robot",
+   "yellow  far edge  8.0 cm   left edge  5.5 cm   rotated  +4.1\u00b0 (far end to the left)   tag end away from robot"
+  ]
+ },
+ {
+  "id": "H2-L2",
+  "role": "EVAL",
+  "goal": "Put the green block to the right of the yellow block",
+  "task": "H2",
+  "blocker": "blue",
+  "state": {
+   "red": {
+    "present": true,
+    "pos": [
+     -0.00619,
+     0.05092,
+     0.01533
+    ],
+    "yaw": 19.501
+   },
+   "green": {
+    "present": true,
+    "pos": [
+     0.0664,
+     0.05862,
+     0.01533
+    ],
+    "yaw": -157.19
+   },
+   "blue": {
+    "present": true,
+    "pos": [
+     0.03395,
+     -0.06525,
+     0.01533
+    ],
+    "yaw": 33.717
+   },
+   "yellow": {
+    "present": true,
+    "pos": [
+     0.03368,
+     -0.00494,
+     0.01533
+    ],
+    "yaw": -140.906
+   }
+  },
+  "clearing_example": [
+   "pick and place blue block into the bin",
+   "pick and place green block to the right of yellow block"
+  ],
+  "placement": [
+   "red     far edge 14.6 cm   left edge  5.7 cm   rotated +19.5\u00b0 (far end to the left)   tag end toward robot",
+   "green   far edge  7.3 cm   left edge  4.9 cm   rotated +22.8\u00b0 (far end to the left)   tag end away from robot",
+   "blue    far edge 10.6 cm   left edge 17.3 cm   rotated +33.7\u00b0 (far end to the left)   tag end toward robot",
+   "yellow  far edge 10.6 cm   left edge 11.3 cm   rotated +39.1\u00b0 (far end to the left)   tag end away from robot"
+  ]
+ },
+ {
+  "id": "H2-L3",
+  "role": "EVAL",
+  "goal": "Put the green block to the right of the yellow block",
+  "task": "H2",
+  "blocker": "red",
+  "state": {
+   "red": {
+    "present": true,
+    "pos": [
+     -0.00537,
+     -0.01816,
+     0.01533
+    ],
+    "yaw": 31.939
+   },
+   "green": {
+    "present": true,
+    "pos": [
+     0.06772,
+     -0.04623,
+     0.01533
+    ],
+    "yaw": -178.425
+   },
+   "blue": {
+    "present": true,
+    "pos": [
+     0.06503,
+     0.02306,
+     0.01533
+    ],
+    "yaw": -32.207
+   },
+   "yellow": {
+    "present": true,
+    "pos": [
+     -0.01045,
+     0.04331,
+     0.01533
+    ],
+    "yaw": -145.619
+   }
+  },
+  "clearing_example": [
+   "pick and place red block to the left of blue block",
+   "pick and place green block to the right of yellow block"
+  ],
+  "placement": [
+   "red     far edge 14.5 cm   left edge 12.6 cm   rotated +31.9\u00b0 (far end to the left)   tag end toward robot",
+   "green   far edge  7.2 cm   left edge 15.4 cm   rotated  +1.6\u00b0 (far end to the left)   tag end away from robot",
+   "blue    far edge  7.4 cm   left edge  8.5 cm   rotated -32.2\u00b0 (far end to the right)   tag end toward robot",
+   "yellow  far edge 15.0 cm   left edge  6.5 cm   rotated +34.4\u00b0 (far end to the left)   tag end away from robot"
+  ]
+ },
+ {
+  "id": "H2-L4",
+  "role": "EVAL",
+  "goal": "Put the green block to the right of the yellow block",
+  "task": "H2",
+  "blocker": "blue",
+  "state": {
+   "red": {
+    "present": true,
+    "pos": [
+     0.01634,
+     0.05586,
+     0.01533
+    ],
+    "yaw": -168.075
+   },
+   "green": {
+    "present": true,
+    "pos": [
+     -0.00626,
+     -0.00725,
+     0.01533
+    ],
+    "yaw": 179.724
+   },
+   "blue": {
+    "present": true,
+    "pos": [
+     0.05708,
+     -0.08605,
+     0.01534
+    ],
+    "yaw": 163.263
+   },
+   "yellow": {
+    "present": true,
+    "pos": [
+     0.06401,
+     -0.02213,
+     0.01533
+    ],
+    "yaw": 165.728
+   }
+  },
+  "clearing_example": [
+   "pick and place blue block into the bin",
+   "pick and place green block to the right of yellow block"
+  ],
+  "placement": [
+   "red     far edge 12.3 cm   left edge  5.2 cm   rotated +11.9\u00b0 (far end to the left)   tag end away from robot",
+   "green   far edge 14.6 cm   left edge 11.5 cm   rotated  -0.3\u00b0 (far end to the right)   tag end away from robot",
+   "blue    far edge  8.2 cm   left edge 19.4 cm   rotated -16.7\u00b0 (far end to the right)   tag end away from robot",
+   "yellow  far edge  7.5 cm   left edge 13.0 cm   rotated -14.3\u00b0 (far end to the right)   tag end away from robot"
+  ]
+ },
+ {
+  "id": "H2-L5",
+  "role": "EVAL",
+  "goal": "Put the green block to the right of the yellow block",
+  "task": "H2",
+  "blocker": "red",
+  "state": {
+   "red": {
+    "present": true,
+    "pos": [
+     0.05913,
+     -0.0755,
+     0.01533
+    ],
+    "yaw": -142.584
+   },
+   "green": {
+    "present": true,
+    "pos": [
+     0.07014,
+     0.04872,
+     0.01533
+    ],
+    "yaw": 174.677
+   },
+   "blue": {
+    "present": true,
+    "pos": [
+     -0.00125,
+     0.04199,
+     0.01533
+    ],
+    "yaw": -173.699
+   },
+   "yellow": {
+    "present": true,
+    "pos": [
+     0.04735,
+     -0.0193,
+     0.01533
+    ],
+    "yaw": -157.464
+   }
+  },
+  "clearing_example": [
+   "pick and place red block to the left of blue block",
+   "pick and place green block to the right of yellow block"
+  ],
+  "placement": [
+   "red     far edge  8.0 cm   left edge 18.4 cm   rotated +37.4\u00b0 (far end to the left)   tag end away from robot",
+   "green   far edge  6.9 cm   left edge  5.9 cm   rotated  -5.3\u00b0 (far end to the right)   tag end away from robot",
+   "blue    far edge 14.1 cm   left edge  6.6 cm   rotated  +6.3\u00b0 (far end to the left)   tag end away from robot",
+   "yellow  far edge  9.2 cm   left edge 12.7 cm   rotated +22.5\u00b0 (far end to the left)   tag end away from robot"
+  ]
+ },
+ {
+  "id": "H2-L6",
+  "role": "EVAL",
+  "goal": "Put the green block to the right of the yellow block",
+  "task": "H2",
+  "blocker": "blue",
+  "state": {
+   "red": {
+    "present": true,
+    "pos": [
+     -0.01271,
+     -0.03413,
+     0.01533
+    ],
+    "yaw": -25.374
+   },
+   "green": {
+    "present": true,
+    "pos": [
+     0.04127,
+     0.064,
+     0.01533
+    ],
+    "yaw": -11.498
+   },
+   "blue": {
+    "present": true,
+    "pos": [
+     0.06103,
+     -0.04445,
+     0.01533
+    ],
+    "yaw": -174.573
+   },
+   "yellow": {
+    "present": true,
+    "pos": [
+     0.06769,
+     0.01868,
+     0.01533
+    ],
+    "yaw": -171.838
+   }
+  },
+  "clearing_example": [
+   "pick and place blue block to the left of red block",
+   "pick and place green block to the right of yellow block"
+  ],
+  "placement": [
+   "red     far edge 15.2 cm   left edge 14.2 cm   rotated -25.4\u00b0 (far end to the right)   tag end toward robot",
+   "green   far edge  9.8 cm   left edge  4.4 cm   rotated -11.5\u00b0 (far end to the right)   tag end toward robot",
+   "blue    far edge  7.8 cm   left edge 15.2 cm   rotated  +5.4\u00b0 (far end to the left)   tag end away from robot",
+   "yellow  far edge  7.2 cm   left edge  8.9 cm   rotated  +8.2\u00b0 (far end to the left)   tag end away from robot"
+  ]
+ },
+ {
+  "id": "H2-L7",
+  "role": "EVAL",
+  "goal": "Put the green block to the right of the yellow block",
+  "task": "H2",
+  "blocker": "red",
+  "state": {
+   "red": {
+    "present": true,
+    "pos": [
+     0.05521,
+     -0.07994,
+     0.01533
+    ],
+    "yaw": -175.935
+   },
+   "green": {
+    "present": true,
+    "pos": [
+     0.06171,
+     0.02565,
+     0.01533
+    ],
+    "yaw": -172.315
+   },
+   "blue": {
+    "present": true,
+    "pos": [
+     0.00304,
+     0.04988,
+     0.01533
+    ],
+    "yaw": -151.34
+   },
+   "yellow": {
+    "present": true,
+    "pos": [
+     0.05619,
+     -0.02436,
+     0.01533
+    ],
+    "yaw": 15.208
+   }
+  },
+  "clearing_example": [
+   "pick and place red block into the bin",
+   "pick and place green block to the right of yellow block"
+  ],
+  "placement": [
+   "red     far edge  8.4 cm   left edge 18.8 cm   rotated  +4.1\u00b0 (far end to the left)   tag end away from robot",
+   "green   far edge  7.8 cm   left edge  8.2 cm   rotated  +7.7\u00b0 (far end to the left)   tag end away from robot",
+   "blue    far edge 13.6 cm   left edge  5.8 cm   rotated +28.7\u00b0 (far end to the left)   tag end away from robot",
+   "yellow  far edge  8.3 cm   left edge 13.2 cm   rotated +15.2\u00b0 (far end to the left)   tag end toward robot"
+  ]
+ },
+ {
+  "id": "H2-L8",
+  "role": "EVAL",
+  "goal": "Put the green block to the right of the yellow block",
+  "task": "H2",
+  "blocker": "blue",
+  "state": {
+   "red": {
+    "present": true,
+    "pos": [
+     -0.00523,
+     0.01196,
+     0.01533
+    ],
+    "yaw": -29.751
+   },
+   "green": {
+    "present": true,
+    "pos": [
+     0.00431,
+     -0.06566,
+     0.01533
+    ],
+    "yaw": -154.062
+   },
+   "blue": {
+    "present": true,
+    "pos": [
+     0.06993,
+     -0.03804,
+     0.01533
+    ],
+    "yaw": -161.481
+   },
+   "yellow": {
+    "present": true,
+    "pos": [
+     0.06494,
+     0.02623,
+     0.01533
+    ],
+    "yaw": 16.35
+   }
+  },
+  "clearing_example": [
+   "pick and place blue block to the left of red block",
+   "pick and place green block to the right of yellow block"
+  ],
+  "placement": [
+   "red     far edge 14.5 cm   left edge  9.6 cm   rotated -29.8\u00b0 (far end to the right)   tag end toward robot",
+   "green   far edge 13.5 cm   left edge 17.4 cm   rotated +25.9\u00b0 (far end to the left)   tag end away from robot",
+   "blue    far edge  7.0 cm   left edge 14.6 cm   rotated +18.5\u00b0 (far end to the left)   tag end away from robot",
+   "yellow  far edge  7.5 cm   left edge  8.2 cm   rotated +16.3\u00b0 (far end to the left)   tag end toward robot"
+  ]
+ },
+ {
+  "id": "H2-L9",
+  "role": "EVAL",
+  "goal": "Put the green block to the right of the yellow block",
+  "task": "H2",
+  "blocker": "red",
+  "state": {
+   "red": {
+    "present": true,
+    "pos": [
+     0.0017,
+     -0.07143,
+     0.01533
+    ],
+    "yaw": 161.393
+   },
+   "green": {
+    "present": true,
+    "pos": [
+     0.06499,
+     0.06661,
+     0.01533
+    ],
+    "yaw": 155.973
+   },
+   "blue": {
+    "present": true,
+    "pos": [
+     0.01336,
+     0.03849,
+     0.01533
+    ],
+    "yaw": -22.684
+   },
+   "yellow": {
+    "present": true,
+    "pos": [
+     0.00994,
+     -0.00999,
+     0.01533
+    ],
+    "yaw": -23.944
+   }
+  },
+  "clearing_example": [
+   "pick and place red block into the bin",
+   "pick and place green block to the right of yellow block"
+  ],
+  "placement": [
+   "red     far edge 13.8 cm   left edge 17.9 cm   rotated -18.6\u00b0 (far end to the right)   tag end away from robot",
+   "green   far edge  7.5 cm   left edge  4.1 cm   rotated -24.0\u00b0 (far end to the right)   tag end away from robot",
+   "blue    far edge 12.6 cm   left edge  7.0 cm   rotated -22.7\u00b0 (far end to the right)   tag end toward robot",
+   "yellow  far edge 13.0 cm   left edge 11.8 cm   rotated -23.9\u00b0 (far end to the right)   tag end toward robot"
+  ]
+ },
+ {
+  "id": "H2-L10",
+  "role": "EVAL",
+  "goal": "Put the green block to the right of the yellow block",
+  "task": "H2",
+  "blocker": "blue",
+  "state": {
+   "red": {
+    "present": true,
+    "pos": [
+     0.06877,
+     -0.00207,
+     0.01533
+    ],
+    "yaw": 6.317
+   },
+   "green": {
+    "present": true,
+    "pos": [
+     0.00797,
+     0.03819,
+     0.01533
+    ],
+    "yaw": 155.156
+   },
+   "blue": {
+    "present": true,
+    "pos": [
+     -0.006,
+     -0.07504,
+     0.01533
+    ],
+    "yaw": -11.463
+   },
+   "yellow": {
+    "present": true,
+    "pos": [
+     -0.00714,
+     -0.01366,
+     0.01533
+    ],
+    "yaw": -14.83
+   }
+  },
+  "clearing_example": [
+   "pick and place blue block to the right of red block",
+   "pick and place green block to the right of yellow block"
+  ],
+  "placement": [
+   "red     far edge  7.1 cm   left edge 11.0 cm   rotated  +6.3\u00b0 (far end to the left)   tag end toward robot",
+   "green   far edge 13.2 cm   left edge  7.0 cm   rotated -24.8\u00b0 (far end to the right)   tag end away from robot",
+   "blue    far edge 14.6 cm   left edge 18.3 cm   rotated -11.5\u00b0 (far end to the right)   tag end toward robot",
+   "yellow  far edge 14.7 cm   left edge 12.2 cm   rotated -14.8\u00b0 (far end to the right)   tag end toward robot"
+  ]
+ },
+ {
+  "id": "H2-L11",
+  "role": "SPARE",
+  "goal": "Put the green block to the right of the yellow block",
+  "task": "H2",
+  "blocker": "red",
+  "state": {
+   "red": {
+    "present": true,
+    "pos": [
+     0.05214,
+     -0.03823,
+     0.01533
+    ],
+    "yaw": 157.385
+   },
+   "green": {
+    "present": true,
+    "pos": [
+     0.0128,
+     0.07442,
+     0.01533
+    ],
+    "yaw": -173.994
+   },
+   "blue": {
+    "present": true,
+    "pos": [
+     -0.01239,
+     -0.01038,
+     0.01533
+    ],
+    "yaw": 156.057
+   },
+   "yellow": {
+    "present": true,
+    "pos": [
+     0.05792,
+     0.02439,
+     0.01533
+    ],
+    "yaw": -11.776
+   }
+  },
+  "clearing_example": [
+   "pick and place red block to the right of blue block",
+   "pick and place green block to the right of yellow block"
+  ],
+  "placement": [
+   "red     far edge  8.7 cm   left edge 14.6 cm   rotated -22.6\u00b0 (far end to the right)   tag end away from robot",
+   "green   far edge 12.7 cm   left edge  3.4 cm   rotated  +6.0\u00b0 (far end to the left)   tag end away from robot",
+   "blue    far edge 15.2 cm   left edge 11.8 cm   rotated -23.9\u00b0 (far end to the right)   tag end away from robot",
+   "yellow  far edge  8.2 cm   left edge  8.4 cm   rotated -11.8\u00b0 (far end to the right)   tag end toward robot"
+  ]
+ },
+ {
+  "id": "H2-L12",
+  "role": "SPARE",
+  "goal": "Put the green block to the right of the yellow block",
+  "task": "H2",
+  "blocker": "blue",
+  "state": {
+   "red": {
+    "present": true,
+    "pos": [
+     0.06783,
+     0.09825,
+     0.01532
+    ],
+    "yaw": -175.026
+   },
+   "green": {
+    "present": true,
+    "pos": [
+     -0.00574,
+     0.04947,
+     0.01533
+    ],
+    "yaw": -178.905
+   },
+   "blue": {
+    "present": true,
+    "pos": [
+     0.05057,
+     -0.06307,
+     0.01533
+    ],
+    "yaw": 137.617
+   },
+   "yellow": {
+    "present": true,
+    "pos": [
+     0.05756,
+     0.0012,
+     0.01533
+    ],
+    "yaw": 134.653
+   }
+  },
+  "clearing_example": [
+   "pick and place blue block into the bin",
+   "pick and place green block to the right of yellow block"
+  ],
+  "placement": [
+   "red     far edge  7.2 cm   left edge  1.0 cm   rotated  +5.0\u00b0 (far end to the left)   tag end away from robot",
+   "green   far edge 14.5 cm   left edge  5.9 cm   rotated  +1.1\u00b0 (far end to the left)   tag end away from robot",
+   "blue    far edge  8.9 cm   left edge 17.1 cm   rotated -42.4\u00b0 (far end to the right)   tag end away from robot",
+   "yellow  far edge  8.2 cm   left edge 10.7 cm   rotated -45.3\u00b0 (far end to the right)   tag end away from robot"
+  ]
+ }
+]
